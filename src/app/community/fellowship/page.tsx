@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { requireUser } from '@/lib/auth'
+import { requireMember } from '@/lib/auth'
 import { PageHero } from '@/components/PageHero'
 
 export const metadata: Metadata = {
@@ -31,7 +31,7 @@ const GAMES: Game[] = [
 ]
 
 export default async function FellowshipPage() {
-  await requireUser()
+  await requireMember()
 
   return (
     <main>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { PageHero } from "@/components/PageHero";
 import { NewAlbumForm } from "@/components/NewAlbumForm";
 import { Pagination, parsePage } from "@/components/Pagination";
@@ -18,7 +18,7 @@ const ALBUM_PAGE_SIZE = 12;
 // 성도들의 얼굴이 담긴 사진이라 보기도 올리기도 로그인한 성도만.
 export default async function PhotosPage(props: PageProps<"/community/photos">) {
   const page = parsePage((await props.searchParams).page);
-  const { supabase } = await requireUser();
+  const { supabase } = await requireMember();
 
   const { data, count } = await supabase
     .from("photo_albums")

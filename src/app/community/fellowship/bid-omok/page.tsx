@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { requireUser } from '@/lib/auth'
+import { requireMember } from '@/lib/auth'
 import { PageHero } from '@/components/PageHero'
 import { BidOmokGame } from './BidOmokGame'
 
@@ -20,7 +20,7 @@ const RULES: [string, string][] = [
 ]
 
 export default async function BidOmokPage() {
-  await requireUser()
+  await requireMember()
 
   return (
     <main>

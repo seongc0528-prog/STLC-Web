@@ -1,7 +1,7 @@
-import { requireUser } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 
 export default async function MissionNewsPage() {
-  const { supabase } = await requireUser();
+  const { supabase } = await requireMember();
   const { data } = await supabase
     .from("mission_news")
     .select("*")

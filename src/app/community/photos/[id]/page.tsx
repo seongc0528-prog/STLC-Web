@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { requireUser } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { PageHero } from "@/components/PageHero";
 import { PhotoGallery } from "@/components/PhotoGallery";
 import { PostComments } from "@/components/PostComments";
@@ -31,7 +31,7 @@ export async function generateMetadata(
 // 성도들의 얼굴이 담긴 사진이라 로그인한 성도만 본다.
 export default async function PhotoAlbumPage(props: PageProps<"/community/photos/[id]">) {
   const { id } = await props.params;
-  const { supabase } = await requireUser();
+  const { supabase } = await requireMember();
 
   const { data: album } = await supabase
     .from("photo_albums")

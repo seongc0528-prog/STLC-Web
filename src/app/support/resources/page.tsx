@@ -1,7 +1,7 @@
-import { requireUser } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 
 export default async function ResourcesPage() {
-  const { supabase } = await requireUser();
+  const { supabase } = await requireMember();
   const { data } = await supabase
     .from("resources")
     .select("*")

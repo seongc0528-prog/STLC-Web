@@ -1,4 +1,5 @@
 import type { createClient } from "./supabase/server";
+import { memberStatus } from "./auth";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -19,9 +20,9 @@ export type PostComment = {
 };
 
 /** 상세 페이지에 붙는 작성자·댓글 정보.
- *  비로그인은 댓글 개수만 받는다 — 성도 이름과 댓글 내용은 로그인해야 보인다. */
+ *  비로그인·승인 전은 댓글 개수만 받는다 — 성도 이름과 댓글 내용은 승인된 성도에게만 보인다. */
 export type PostExtras =
-  | { signedIn: false; commentCount: number }
+  | { signedIn: false; commentCount: number; pending?: boolean }
   | { signedIn: true; userId: string; isAdmin: boolean; authorName: string; comments: PostComment[] };
 
 export async function loadPostExtras(
@@ -33,21 +34,26 @@ export async function loadPostExtras(
   const { data: userData } = await supabase.auth.getUser();
   const user = userData.user;
 
-  if (!user) {
+  const countOnly = async (pending: boolean) => {
     const { data } = await supabase.rpc("comment_count", { kind, target: targetId });
-    return { signedIn: false, commentCount: typeof data === "number" ? data : 0 };
-  }
+    return { signedIn: false as const, commentCount: typeof data === "number" ? data : 0, pending };
+  };
+  if (!user) return countOnly(false);
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, is_active, approved_at")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (memberStatus(profile) !== "member") return countOnly(true);
 
   const { table, column } = COMMENT_TABLES[kind];
-  const [{ data: rows }, { data: profile }] = await Promise.all([
-    supabase
-      .from(table)
-      .select("id, author_id, content, created_at")
-      .eq(column, targetId)
-      .eq("is_active", true)
-      .order("created_at", { ascending: true }),
-    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
-  ]);
+  const { data: rows } = await supabase
+    .from(table)
+    .select("id, author_id, content, created_at")
+    .eq(column, targetId)
+    .eq("is_active", true)
+    .order("created_at", { ascending: true });
   const comments = rows ?? [];
 
   const ids = [...new Set([postAuthorId, ...comments.map((c) => c.author_id)].filter(Boolean))];

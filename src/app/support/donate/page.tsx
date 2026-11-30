@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 
 const typeLabels: Record<string, string> = {
   tithe: "십일조",
@@ -9,7 +9,7 @@ const typeLabels: Record<string, string> = {
 };
 
 export default async function DonatePage() {
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await requireMember();
   const [{ data: churchInfo }, { data }] = await Promise.all([
     supabase.from("church_info").select("bank_name, bank_account_number, bank_account_holder").eq("id", 1).single(),
     supabase.from("donations").select("*").eq("member_id", user.id).order("created_at", { ascending: false }),

@@ -32,7 +32,7 @@ export default function SignupPage() {
       setError(error.message);
       return;
     }
-    setMessage("인증 메일을 보냈습니다. 메일함을 확인해 주세요.");
+    setMessage("인증 메일을 보냈습니다. 메일 인증 후 교회 관리자가 승인하면 성도 마당을 이용할 수 있어요.");
   }
 
   return (

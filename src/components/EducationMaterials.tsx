@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { PageHero } from "@/components/PageHero";
 import { Icon } from "@/components/icons";
 import { formatChurchDate, formatKoreanDate } from "@/lib/date";
@@ -7,11 +7,11 @@ import { EDUCATION_CATEGORIES, type EducationCategory } from "@/lib/education";
 
 /**
  * 교육 자료 목록. 세 교육 페이지가 category만 바꿔 같은 화면을 쓴다.
- * 성도 대상 자료라 requireUser()로 로그인을 먼저 확인한다.
+ * 성도 대상 자료라 requireMember()로 로그인을 먼저 확인한다.
  */
 export async function EducationMaterials({ category }: { category: EducationCategory }) {
   const { label, href, description } = EDUCATION_CATEGORIES[category];
-  const { supabase } = await requireUser();
+  const { supabase } = await requireMember();
 
   const { data } = await supabase
     .from("education_materials")

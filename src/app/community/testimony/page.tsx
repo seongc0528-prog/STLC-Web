@@ -1,8 +1,8 @@
-import { requireUser } from "@/lib/auth";
+import { requireMember } from "@/lib/auth";
 import { TestimonyForm } from "@/components/TestimonyForm";
 
 export default async function TestimonyPage() {
-  const { supabase } = await requireUser();
+  const { supabase } = await requireMember();
   const { data } = await supabase
     .from("testimonies")
     .select("*")
