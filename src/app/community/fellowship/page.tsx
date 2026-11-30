@@ -25,7 +25,7 @@ const GAMES: Game[] = [
     title: '입찰 오목',
     titleEn: 'Bidding Omok',
     description: '점수를 몰래 걸어 돌 놓을 자리를 따내는 오목. 정확히 다섯 개를 먼저 잇는 사람이 이깁니다.',
-    tags: ['2인', '한 기기', '10분'],
+    tags: ['봇 대결', '2인 · 한 기기', '10분'],
     preview: <OmokPreview />,
   },
 ]

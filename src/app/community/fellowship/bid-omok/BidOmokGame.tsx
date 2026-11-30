@@ -15,11 +15,19 @@ import {
   type Cell,
   type Player,
 } from '@/lib/bidOmok'
+import { chooseTriple, placeBids } from '@/lib/bidOmokBot'
 
 /**
- * 한 기기 2인용. 입찰은 서로 못 보게, 차례마다 "기기 넘기기" 화면을 사이에 둔다.
+ * 두 가지 방식.
+ * - 둘이서: 한 기기를 번갈아 쥔다. 입찰은 서로 못 보게, 차례마다 "기기 넘기기" 화면을 사이에 둔다.
+ * - 봇과 대결: 봇이 칸을 고르고 입찰한다. 봇은 사람이 건 점수를 보지 않는다(bidOmokBot.ts).
  * 판과 돌은 공개, 건 점수·남은 점수는 끝날 때까지 비공개.
  */
+
+type Config = { mode: 'local'; names: [string, string] } | { mode: 'bot'; name: string }
+
+const BOT_NAME = '봇'
+const BOT_THINK_MS = 900
 
 type Phase = 'setup' | 'choose' | 'pass' | 'bid' | 'result' | 'over'
 
@@ -32,6 +40,9 @@ type RoundLog = {
 }
 
 type Game = {
+  config: Config
+  /** 봇이 쥔 돌. 둘이서 할 때는 null */
+  bot: Player | null
   names: [string, string] // [흑, 백]
   board: Cell[]
   round: number
@@ -54,7 +65,21 @@ const COL_LABELS = 'ABCDEFGHIJKLM'
 const ROW_LABELS = Array.from({ length: SIZE }, (_, r) => String(r + 1))
 const cellName = (i: number) => `${COL_LABELS[colOf(i)]}${rowOf(i) + 1}`
 
-const initialGame = (names: [string, string]): Game => ({
+/** 흑·백을 무작위로 정해 새 게임을 만든다. */
+function newGame(config: Config): Game {
+  const flip = Math.random() < 0.5
+  let names: [string, string]
+  let bot: Player | null = null
+  if (config.mode === 'local') {
+    names = flip ? [config.names[1], config.names[0]] : config.names
+  } else {
+    bot = flip ? 0 : 1
+    names = bot === 0 ? [BOT_NAME, config.name] : [config.name, BOT_NAME]
+  }
+  return { ...initialGame(names), config, bot }
+}
+
+const initialGame = (names: [string, string]): Omit<Game, 'config' | 'bot'> => ({
   names,
   board: emptyBoard(),
   round: 1,
@@ -83,7 +108,7 @@ export function BidOmokGame() {
     target?.scrollIntoView({ behavior: 'smooth', block: phase === 'pass' ? 'center' : 'start' })
   }, [phase, game?.bidder])
 
-  if (!game) return <Setup onStart={(names) => setGame(initialGame(names))} />
+  if (!game) return <Setup onStart={setGame} />
 
   return (
     <div ref={topRef} className="scroll-mt-32">
@@ -101,9 +126,20 @@ function GameView({
   setGame: (g: Game | null) => void
   panelRef: RefObject<HTMLElement | null>
 }) {
-
   const name = (p: Player) => game.names[p]
   const update = (patch: Partial<Game>) => setGame({ ...game, ...patch })
+  const human = game.bot === null ? null : ((1 - game.bot) as Player)
+  const botChoosing = game.phase === 'choose' && game.chooser === game.bot
+
+  // 봇이 선택자면 잠깐 생각하는 척하고 칸을 고른 뒤, 바로 사람의 입찰로 넘어간다
+  useEffect(() => {
+    if (!botChoosing || game.bot === null) return
+    const t = setTimeout(() => {
+      const cells = chooseTriple(game.board, game.bot!).sort((a, b) => a - b)
+      setGame({ ...game, selection: cells, bidder: human!, phase: 'bid' })
+    }, BOT_THINK_MS)
+    return () => clearTimeout(t)
+  }, [botChoosing, game, human, setGame])
 
   // ── 단계별 처리 ──────────────────────────────────────────
 
@@ -117,13 +153,18 @@ function GameView({
   const confirmSelection = () => {
     // 칸 번호를 판 위 순서(위→아래, 왼→오)로 맞춰 둔다
     const sorted = [...game.selection].sort((a, b) => a - b)
-    update({ selection: sorted, bidder: game.chooser, phase: 'pass' })
+    // 봇과 할 때는 넘겨줄 사람이 없으니 바로 입찰
+    update({ selection: sorted, bidder: game.chooser, phase: human === null ? 'pass' : 'bid' })
   }
 
   const submitBids = (bids: number[]) => {
     const all: Game['bids'] = [...game.bids]
     all[game.bidder] = bids
     const other = (1 - game.bidder) as Player
+    if (other === game.bot) {
+      // 봇의 입찰은 사람의 입찰을 보지 않고 판과 자기 점수만으로 정한다
+      all[other] = placeBids(game.board, game.selection, game.chooser, other, game.budgets[other], game.round)
+    }
     if (!all[other]) {
       update({ bids: all, bidder: other, phase: 'pass' })
       return
@@ -180,12 +221,18 @@ function GameView({
           selection={showMarkers ? game.selection : []}
           highlight={game.phase === 'result' ? game.selection : []}
           winLines={game.winLines}
-          onCell={game.phase === 'choose' ? toggleCell : undefined}
+          onCell={game.phase === 'choose' && !botChoosing ? toggleCell : undefined}
         />
       </div>
 
       <aside ref={panelRef} className="card scroll-mt-32 p-6">
-        {game.phase === 'choose' && (
+        {botChoosing && (
+          <PanelTitle player={game.chooser} name={BOT_NAME}>
+            <span className="animate-pulse">칸을 고르고 있어요…</span>
+          </PanelTitle>
+        )}
+
+        {game.phase === 'choose' && !botChoosing && (
           <ChoosePanel
             name={name(game.chooser)}
             player={game.chooser}
@@ -213,7 +260,7 @@ function GameView({
         )}
 
         {game.phase === 'over' && (
-          <OverPanel game={game} onRestart={() => setGame(initialGame(randomColors(game.names)))} onSetup={() => setGame(null)} />
+          <OverPanel game={game} onRestart={() => setGame(newGame(game.config))} onSetup={() => setGame(null)} />
         )}
       </aside>
     </div>
@@ -222,21 +269,24 @@ function GameView({
 
 // ── 시작 화면 ──────────────────────────────────────────────
 
-function randomColors([a, b]: [string, string]): [string, string] {
-  return Math.random() < 0.5 ? [a, b] : [b, a]
-}
+const inputClass =
+  'rounded-lg border border-line bg-cream-50 px-4 py-3 text-sm outline-none focus:border-brand-500'
 
-function Setup({ onStart }: { onStart: (names: [string, string]) => void }) {
+function Setup({ onStart }: { onStart: (game: Game) => void }) {
+  const [mode, setMode] = useState<Config['mode']>('bot')
   const [a, setA] = useState('')
   const [b, setB] = useState('')
-  const [drawn, setDrawn] = useState<[string, string] | null>(null)
+  const [drawn, setDrawn] = useState<Game | null>(null)
 
   const start = () => {
-    const names = randomColors([a.trim() || '플레이어 1', b.trim() || '플레이어 2'])
-    setDrawn(names)
+    const first = a.trim() || (mode === 'bot' ? '나' : '플레이어 1')
+    setDrawn(
+      newGame(mode === 'bot' ? { mode, name: first } : { mode, names: [first, b.trim() || '플레이어 2'] }),
+    )
   }
 
   if (drawn) {
+    const names = drawn.names
     return (
       <div className="card mx-auto max-w-md p-8 text-center">
         <p className="eyebrow">Colors</p>
@@ -245,7 +295,7 @@ function Setup({ onStart }: { onStart: (names: [string, string]) => void }) {
           {([0, 1] as Player[]).map((p) => (
             <div key={p} className="flex flex-col items-center gap-3">
               <Stone player={p} className="size-12" />
-              <p className="text-sm font-medium">{drawn[p]}</p>
+              <p className="text-sm font-medium">{names[p]}</p>
               <p className="text-xs text-ink-muted">{STONE[p]}{p === 0 && ' · 첫 선택자'}</p>
             </div>
           ))}
@@ -259,24 +309,52 @@ function Setup({ onStart }: { onStart: (names: [string, string]) => void }) {
 
   return (
     <div className="card mx-auto max-w-md p-8">
-      <p className="eyebrow">Two players · One device</p>
-      <h2 className="display mt-3 text-xl">두 사람의 이름을 적어 주세요</h2>
-      <p className="mt-2 text-sm text-ink-muted">흑·백은 무작위로 정해집니다.</p>
+      <div role="tablist" aria-label="게임 방식" className="grid grid-cols-2 gap-1 rounded-full bg-brand-50 p-1">
+        {(
+          [
+            ['bot', '봇과 대결'],
+            ['local', '둘이서 · 한 기기'],
+          ] as const
+        ).map(([m, label]) => (
+          <button
+            key={m}
+            role="tab"
+            aria-selected={mode === m}
+            onClick={() => setMode(m)}
+            className={`rounded-full py-2.5 text-sm transition ${
+              mode === m ? 'bg-white font-medium text-brand-700 shadow-[var(--shadow-soft)]' : 'text-ink-muted'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <h2 className="display mt-8 text-xl">
+        {mode === 'bot' ? '이름을 적어 주세요' : '두 사람의 이름을 적어 주세요'}
+      </h2>
+      <p className="mt-2 text-sm text-ink-muted">
+        {mode === 'bot'
+          ? '봇은 당신이 건 점수를 보지 않고, 판만 보고 둡니다. 흑·백은 무작위입니다.'
+          : '흑·백은 무작위로 정해집니다. 입찰할 때는 기기를 넘겨 서로 못 보게 합니다.'}
+      </p>
       <div className="mt-6 grid gap-3">
         <input
-          className="rounded-lg border border-line bg-cream-50 px-4 py-3 text-sm outline-none focus:border-brand-500"
-          placeholder="플레이어 1"
+          className={inputClass}
+          placeholder={mode === 'bot' ? '나' : '플레이어 1'}
           maxLength={10}
           value={a}
           onChange={(e) => setA(e.target.value)}
         />
-        <input
-          className="rounded-lg border border-line bg-cream-50 px-4 py-3 text-sm outline-none focus:border-brand-500"
-          placeholder="플레이어 2"
-          maxLength={10}
-          value={b}
-          onChange={(e) => setB(e.target.value)}
-        />
+        {mode === 'local' && (
+          <input
+            className={inputClass}
+            placeholder="플레이어 2"
+            maxLength={10}
+            value={b}
+            onChange={(e) => setB(e.target.value)}
+          />
+        )}
       </div>
       <button className="btn btn-primary mt-8 w-full" onClick={start}>
         돌 색 정하기
@@ -623,7 +701,9 @@ function OverPanel({ game, onRestart, onSetup }: { game: Game; onRestart: () => 
       ) : (
         <div className="mt-3 flex items-center gap-3">
           <Stone player={game.winner as Player} className="size-9" />
-          <h3 className="display text-xl">{game.names[game.winner as Player]} 님 승리!</h3>
+          <h3 className="display text-xl">
+            {game.winner === game.bot ? '봇 승리! 다시 도전해 보세요' : `${game.names[game.winner as Player]} 님 승리!`}
+          </h3>
         </div>
       )}
       <p className="mt-2 text-sm text-ink-muted">{game.round}라운드 만에 끝났어요.</p>
@@ -664,7 +744,7 @@ function OverPanel({ game, onRestart, onSetup }: { game: Game; onRestart: () => 
 
       <div className="mt-6 grid gap-2">
         <button className="btn btn-primary w-full" onClick={onRestart}>
-          같은 사람끼리 다시
+          {game.bot === null ? '같은 사람끼리 다시' : '봇과 다시 한 판'}
         </button>
         <button className="btn btn-outline w-full" onClick={onSetup}>
           이름 바꾸기

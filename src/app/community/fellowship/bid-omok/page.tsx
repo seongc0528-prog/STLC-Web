@@ -6,7 +6,7 @@ import { BidOmokGame } from './BidOmokGame'
 
 export const metadata: Metadata = {
   title: '입찰 오목',
-  description: '점수를 몰래 걸어 돌 놓을 자리를 따내는 오목. 한 기기로 둘이 즐기는 게임입니다.',
+  description: '점수를 몰래 걸어 돌 놓을 자리를 따내는 오목. 봇과 겨루거나 한 기기로 둘이 즐기는 게임입니다.',
 }
 
 const RULES: [string, string][] = [
@@ -27,7 +27,7 @@ export default async function BidOmokPage() {
       <PageHero
         title="입찰 오목"
         titleEn="Bidding Omok"
-        description="놓을 자리를 점수로 따내는 오목입니다. 한 기기를 둘이 번갈아 쥐고 즐겨 보세요."
+        description="놓을 자리를 점수로 따내는 오목입니다. 봇과 겨루거나, 한 기기를 둘이 번갈아 쥐고 즐겨 보세요."
       />
 
       <div className="container-page py-10 md:py-14">
