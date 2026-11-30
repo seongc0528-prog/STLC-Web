@@ -30,6 +30,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: '주일 설교', labelEn: 'Sunday Sermon', href: '/tv/sunday' },
       { label: '수요 예배', labelEn: 'Wednesday Service', href: '/tv/wednesday' },
       { label: '찬양 콘티', labelEn: 'Praise Setlist', href: '/tv/praise' },
+      // 외국인 성도용이라 메뉴 이름도 영어로 둔다. 주보 QR이 이 주소로 바로 온다.
+      { label: 'Live Translation', labelEn: 'Sermon in English', href: '/live' },
     ],
   },
   // 누구나 보는 메뉴와 로그인한 성도만 보는 메뉴를 섹션 단위로 나눈다.
