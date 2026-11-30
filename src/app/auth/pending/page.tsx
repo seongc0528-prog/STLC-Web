@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { memberStatus } from "@/lib/auth";
+import { memberStatus } from "@/lib/member";
 import { AuthButtons } from "@/components/AuthButtons";
 
 /** 성도 마당에 들어오려 했지만 아직 승인 전이거나 이용이 중지된 사람에게 보여 주는 안내. */

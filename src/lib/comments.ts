@@ -1,5 +1,5 @@
 import type { createClient } from "./supabase/server";
-import { memberStatus } from "./auth";
+import { memberStatus } from "./member";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
