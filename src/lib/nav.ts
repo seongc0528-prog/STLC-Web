@@ -53,6 +53,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: '행사 사진', labelEn: 'Photos', href: '/community/photos', requiresAuth: true },
       { label: '은혜 간증', labelEn: 'Testimony', href: '/community/testimony', requiresAuth: true },
       { label: '선교 소식', labelEn: 'Mission News', href: '/community/mission', requiresAuth: true },
+      // 성도끼리 즐기는 미니 게임 모음. 게임은 /community/fellowship/<게임> 아래에 둔다.
+      { label: '성도의 교제', labelEn: 'Fellowship', href: '/community/fellowship', requiresAuth: true },
       { label: '자료실', labelEn: 'Resources', href: '/support/resources', requiresAuth: true },
       { label: '온라인 헌금', labelEn: 'Online Giving', href: '/support/donate', requiresAuth: true },
     ],
