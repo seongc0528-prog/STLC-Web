@@ -28,6 +28,14 @@ const GAMES: Game[] = [
     tags: ['봇 대결', '2인 · 한 기기', '10분'],
     preview: <OmokPreview />,
   },
+  {
+    href: '/community/fellowship/morris',
+    title: '나인 멘스 모리스',
+    titleEn: "Nine Men's Morris",
+    description: '말 9개로 한 줄 셋을 만들어 상대 말을 잡는 고대 보드게임. 말을 2개만 남기거나 꼼짝 못 하게 하면 이깁니다.',
+    tags: ['봇 대결', '2인 · 한 기기', '10분'],
+    preview: <MorrisPreview />,
+  },
 ]
 
 export default async function FellowshipPage() {
@@ -103,6 +111,37 @@ function OmokPreview() {
             {k + 1}
           </text>
         </g>
+      ))}
+    </svg>
+  )
+}
+
+/** 카드 위 미리보기: 나무판 위 세 겹 사각형과 밀 하나. */
+function MorrisPreview() {
+  // 판 좌표 0~6 → 미리보기 좌표(가운데 정렬, 위가 6)
+  const px = (x: number) => 20 + x * 10
+  const py = (y: number) => 80 - y * 10
+  const squares = [0, 1, 2]
+  const black = [[0, 6], [3, 6], [6, 6], [2, 3], [4, 2]]
+  const white = [[1, 5], [3, 4], [5, 3], [0, 0]]
+  return (
+    <svg viewBox="0 0 100 100" className="h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
+      <rect width="100" height="100" fill="#e2c084" />
+      <g fill="none" stroke="#6b4f22" strokeOpacity="0.7" strokeWidth="0.7">
+        {squares.map((k) => (
+          <rect key={k} x={px(k)} y={py(6 - k)} width={(6 - 2 * k) * 10} height={(6 - 2 * k) * 10} />
+        ))}
+        <line x1={px(3)} y1={py(6)} x2={px(3)} y2={py(4)} />
+        <line x1={px(3)} y1={py(2)} x2={px(3)} y2={py(0)} />
+        <line x1={px(0)} y1={py(3)} x2={px(2)} y2={py(3)} />
+        <line x1={px(4)} y1={py(3)} x2={px(6)} y2={py(3)} />
+      </g>
+      <line x1={px(0)} y1={py(6)} x2={px(6)} y2={py(6)} stroke="#dc2626" strokeOpacity="0.5" strokeWidth="2.4" strokeLinecap="round" />
+      {black.map(([x, y]) => (
+        <circle key={`b${x}${y}`} cx={px(x)} cy={py(y)} r="3.8" fill="#161616" />
+      ))}
+      {white.map(([x, y]) => (
+        <circle key={`w${x}${y}`} cx={px(x)} cy={py(y)} r="3.8" fill="#fafaf6" stroke="#bdbdb4" strokeWidth="0.4" />
       ))}
     </svg>
   )
