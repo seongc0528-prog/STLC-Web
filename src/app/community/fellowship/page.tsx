@@ -36,6 +36,14 @@ const GAMES: Game[] = [
     tags: ['봇 대결', '2인 · 한 기기', '10분'],
     preview: <MorrisPreview />,
   },
+  {
+    href: '/community/fellowship/hidden-equation',
+    title: '숨은 등식',
+    titleEn: 'Hidden Equation',
+    description: '숫자와 기호로 된 9칸짜리 등식을 초록·노랑·빨강 신호로 추리해 맞히는 게임. 10번 안에 맞혀 보세요.',
+    tags: ['혼자 · 봇 출제', '2인 · 한 기기', '5분'],
+    preview: <EquationPreview />,
+  },
 ]
 
 export default async function FellowshipPage() {
@@ -143,6 +151,47 @@ function MorrisPreview() {
       {white.map(([x, y]) => (
         <circle key={`w${x}${y}`} cx={px(x)} cy={py(y)} r="3.8" fill="#fafaf6" stroke="#bdbdb4" strokeWidth="0.4" />
       ))}
+    </svg>
+  )
+}
+
+/** 카드 위 미리보기: 신호가 켜진 9칸 줄 세 개. 마지막 줄이 정답. */
+function EquationPreview() {
+  const color = { g: '#059669', y: '#fbbf24', r: '#f43f5e' } as const
+  const rows: [string, string][] = [
+    ['125-79=46', 'yyyryryyr'],
+    ['45=3^2+36', 'gygrgygrr'],
+    ['47=2^5+15', 'ggggggggg'],
+  ]
+  const size = 9
+  const gap = 1.2
+  const x0 = (100 - (size * 9 + gap * 8)) / 2
+  return (
+    <svg viewBox="0 0 100 75" className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
+      <rect width="100" height="75" fill="#f3f8f3" />
+      {rows.map(([text, marks], r) => {
+        const cells = text
+        return [...cells].map((ch, k) => {
+          const x = x0 + k * (size + gap)
+          const y = 14 + r * (size + 4)
+          const m = marks[k] as keyof typeof color
+          return (
+            <g key={`${r}-${k}`}>
+              <rect x={x} y={y} width={size} height={size} rx="1.5" fill={color[m]} />
+              <text
+                x={x + size / 2}
+                y={y + size / 2 + 2.2}
+                textAnchor="middle"
+                fontSize="6"
+                fontWeight="700"
+                fill={m === 'y' ? '#1a1a1a' : '#fff'}
+              >
+                {ch === '*' ? '×' : ch}
+              </text>
+            </g>
+          )
+        })
+      })}
     </svg>
   )
 }
