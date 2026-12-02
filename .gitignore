@@ -60,3 +60,7 @@ scripts/backups/
 
 # Python bytecode from scripts/
 __pycache__/
+
+# Large local files kept out of the repo: the opening video original (the site uses a compressed copy) and an unrelated PDF
+src/assets/images/대문동영상.mp4
+조이풀-브릿지-교본.pdf
