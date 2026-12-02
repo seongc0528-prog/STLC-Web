@@ -44,6 +44,14 @@ const GAMES: Game[] = [
     tags: ['혼자 · 봇 출제', '2인 · 한 기기', '5분'],
     preview: <EquationPreview />,
   },
+  {
+    href: '/community/fellowship/omok',
+    title: '오목',
+    titleEn: 'Omok',
+    description: '한 수씩 번갈아 다섯 개를 먼저 잇는 오목. 돌 주인이 색으로 가려지는 데블스 플랜식 블라인드 오목도 있어요.',
+    tags: ['봇 대결', '블라인드', '2인 · 한 기기', '10분'],
+    preview: <GomokuPreview />,
+  },
 ]
 
 export default async function FellowshipPage() {
@@ -192,6 +200,43 @@ function EquationPreview() {
           )
         })
       })}
+    </svg>
+  )
+}
+
+/** 카드 위 미리보기: 흑이 넷을 이은 판, 오른쪽 위에는 블라인드 오목의 색 돌. */
+function GomokuPreview() {
+  const n = 9
+  const step = 100 / (n + 1)
+  const pos = (i: number) => step * (i + 1)
+  const black = [[2, 6], [3, 5], [4, 4], [5, 3], [3, 3]]
+  const white = [[1, 7], [4, 5], [2, 4], [5, 5]]
+  const colored: [number, number, string][] = [
+    [6, 6, '#dc2626'],
+    [7, 5, '#dc2626'],
+    [6, 4, '#2563eb'],
+    [7, 7, '#2563eb'],
+    [5, 6, '#eab308'],
+  ]
+  return (
+    <svg viewBox="0 0 100 100" className="h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
+      <rect width="100" height="100" fill="#e2c084" />
+      {Array.from({ length: n }, (_, i) => (
+        <g key={i} stroke="#6b4f22" strokeOpacity="0.6" strokeWidth="0.45">
+          <line x1={pos(0)} x2={pos(n - 1)} y1={pos(i)} y2={pos(i)} />
+          <line y1={pos(0)} y2={pos(n - 1)} x1={pos(i)} x2={pos(i)} />
+        </g>
+      ))}
+      {black.map(([c, r]) => (
+        <circle key={`b${c}${r}`} cx={pos(c)} cy={pos(r)} r="4.2" fill="#161616" />
+      ))}
+      {white.map(([c, r]) => (
+        <circle key={`w${c}${r}`} cx={pos(c)} cy={pos(r)} r="4.2" fill="#fafaf6" stroke="#bdbdb4" strokeWidth="0.4" />
+      ))}
+      {colored.map(([c, r, fill]) => (
+        <circle key={`c${c}${r}`} cx={pos(c)} cy={pos(r)} r="4.2" fill={fill} />
+      ))}
+      <circle cx={pos(6)} cy={pos(2)} r="5.4" fill="none" stroke="#dc2626" strokeWidth="0.9" strokeDasharray="1.6 1.2" />
     </svg>
   )
 }
