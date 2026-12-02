@@ -1,6 +1,6 @@
 """가장 최근 주일예배 PPT 하나로 찬양 콘티를 만들어 홈페이지에 올린다.
 
-바탕화면 `시드니 주님의 교회\\찬양 콘티 올리기.bat` 이 이 파일을 실행한다. 하는 일:
+바탕화면 `STLC\\찬양 콘티 올리기.bat` 이 이 파일을 실행한다. 하는 일:
   1. 주일예배 PPT 폴더에서 날짜가 가장 늦은 파일을 고른다. 이미 올라간 주일이면 멈춘다.
   2. extract-praise-conti.py 와 같은 방식으로 콘티 PPTX를 만든다.
   3. 곡 제목: 가사가 이미지라 글자로 읽을 수 없다. 제목 부분을 Windows OCR로 읽어
@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(SCRIPTS)
-CHURCH_DIR = r"C:\Users\user\Desktop\시드니 주님의 교회"
+CHURCH_DIR = r"C:\Users\user\Desktop\STLC"
 PPT_DIR = os.path.join(CHURCH_DIR, "주일예배 PPT 2026")
 COPY_DIR = os.path.join(CHURCH_DIR, "찬양 콘티 PPT")
 

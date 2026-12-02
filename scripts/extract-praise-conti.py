@@ -34,7 +34,7 @@ import zipfile
 
 from pptx import Presentation
 
-PPT_DIR = r"C:\Users\user\Desktop\시드니 주님의 교회\주일예배 PPT 2026"
+PPT_DIR = r"C:\Users\user\Desktop\STLC\주일예배 PPT 2026"
 # 파일 이름은 "주님의 교회 2026.10.25.pptx", 가끔 "..._v2.pptx" 처럼 뒤가 붙는다.
 NAME_RE = re.compile(r"(\d{4})\.(\d{2})\.(\d{2})")
 RELS_IMAGE_RE = re.compile(r'Target="\.\./media/([^"]+)"')
