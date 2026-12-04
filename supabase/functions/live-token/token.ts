@@ -4,10 +4,10 @@
 // checks it in Translator/auth.py `verify_token`. Uses Web Crypto only, so the
 // same file runs in the Edge Function (Deno) and in a local Node test.
 
-export type Role = "control" | "display";
+export type Role = "control" | "display" | "manuscript";
 export type Dir = "ko-en" | "en-ko";
 
-const TOKEN_TTL_S = 600;
+const TOKEN_TTL_S = 600;     // entry links; the engine refuses any token that lives longer than this
 
 function b64u(bytes: Uint8Array): string {
   let s = "";
@@ -24,18 +24,27 @@ export async function importPrivateKey(pkcs8Base64: string): Promise<CryptoKey> 
   return await crypto.subtle.importKey("pkcs8", der, { name: "Ed25519" }, false, ["sign"]);
 }
 
+/**
+ * ttl: seconds (default 600). sha: only for a manuscript PUT, the request body's
+ * SHA-256 as base64url without padding (bodySha below).
+ */
 export async function signEntryToken(
   key: CryptoKey,
-  c: { room: string; role: Role; engine: string; sub: string; dir: Dir },
+  c: { room: string; role: Role; engine: string; sub: string; dir: Dir; ttl?: number; sha?: string },
 ): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = b64u(enc.encode(JSON.stringify({ alg: "EdDSA", typ: "JWT" })));
   const payload = b64u(enc.encode(JSON.stringify({
     room: c.room, role: c.role, eng: c.engine, sub: c.sub, org: null, dir: c.dir, dom: "church",
-    iat: now, exp: now + TOKEN_TTL_S,
+    iat: now, exp: now + (c.ttl ?? TOKEN_TTL_S), ...(c.sha ? { sha: c.sha } : {}),
   })));
   const sig = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, key, enc.encode(`${header}.${payload}`)));
   return `${header}.${payload}.${b64u(sig)}`;
+}
+
+/** What a manuscript PUT token's sha claim must be: base64url (no padding) SHA-256 of the exact body bytes. */
+export async function bodySha(body: Uint8Array): Promise<string> {
+  return b64u(new Uint8Array(await crypto.subtle.digest("SHA-256", body)));
 }
 
 export function roomUrl(engineUrl: string, room: string, role: Role, token: string): string {
