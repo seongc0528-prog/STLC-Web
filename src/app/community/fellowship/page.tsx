@@ -21,6 +21,14 @@ type Game = {
 /** 새 게임은 여기에 한 줄 추가하고, ./<게임>/page.tsx 를 만든다. */
 const GAMES: Game[] = [
   {
+    href: '/community/fellowship/cubes',
+    title: '큐브 세기',
+    titleEn: 'Count the Cubes',
+    description: '빙글빙글 도는 입체 구조물을 보고 정육면체가 모두 몇 개인지 맞히는 게임. 보이지 않는 큐브까지 세어야 해요.',
+    tags: ['혼자 · 방송 규칙', '5문제', '5분'],
+    preview: <CubesPreview />,
+  },
+  {
     href: '/community/fellowship/bid-omok',
     title: '입찰 오목',
     titleEn: 'Bidding Omok',
@@ -94,6 +102,38 @@ export default async function FellowshipPage() {
         </ul>
       </div>
     </main>
+  )
+}
+
+/** 카드 위 미리보기: 아이소메트릭으로 그린 3×3 큐브 더미. 뒤에서 앞으로, 아래에서 위로 칠한다. */
+function CubesPreview() {
+  const heights = [
+    [2, 3, 1],
+    [1, 2, 2],
+    [0, 1, 1],
+  ]
+  const w = 10
+  const h = 5
+  const v = 10
+  const iso = (gx: number, gz: number, gy: number) => `${50 + (gx - gz) * w},${37.5 + (gx + gz) * h - gy * v}`
+  const cubes = heights
+    .flatMap((row, z) => row.flatMap((n, x) => Array.from({ length: n }, (_, l) => ({ x, z, l }))))
+    .sort((a, b) => a.x + a.z - (b.x + b.z) || a.l - b.l)
+  const m = 0.3
+  return (
+    <svg viewBox="0 0 100 75" className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
+      <rect width="100" height="75" fill="#f3f8f3" />
+      <polygon points={[iso(-m, -m, 0), iso(3 + m, -m, 0), iso(3 + m, 3 + m, 0), iso(-m, 3 + m, 0)].join(' ')} fill="#d7e7d8" />
+      <g stroke="#2b3a2c" strokeWidth="0.6" strokeLinejoin="round">
+        {cubes.map(({ x, z, l }) => (
+          <g key={`${x}${z}${l}`}>
+            <polygon points={[iso(x, z, l + 1), iso(x + 1, z, l + 1), iso(x + 1, z + 1, l + 1), iso(x, z + 1, l + 1)].join(' ')} fill="#fbfaf5" />
+            <polygon points={[iso(x + 1, z, l + 1), iso(x + 1, z + 1, l + 1), iso(x + 1, z + 1, l), iso(x + 1, z, l)].join(' ')} fill="#e6dfcc" />
+            <polygon points={[iso(x, z + 1, l + 1), iso(x + 1, z + 1, l + 1), iso(x + 1, z + 1, l), iso(x, z + 1, l)].join(' ')} fill="#d4ccb5" />
+          </g>
+        ))}
+      </g>
+    </svg>
   )
 }
 
