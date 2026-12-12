@@ -1,7 +1,7 @@
 // Supabase Edge Function: live-token
 //
 // Hands out entry links to the live translation engine.
-//   POST { role: "control", dir: "ko-en" | "en-ko" }  — STLC_Admin, caller must be an admin
+//   POST { role: "control", dir: "ko-en" | "en-ko" | "ko-bn" }  — STLC_Admin, caller must be an admin
 //   POST { role: "display" }                          — STLC_Web /live, anyone (no login)
 // → 200 { url }            open/redirect to it (the token inside expires in 10 minutes)
 //   200 { offline: true }  the engine server is not answering
@@ -67,7 +67,9 @@ Deno.serve(async (req) => {
 
     if (role === "control") {
       const dir = body?.dir;
-      if (dir !== "ko-en" && dir !== "en-ko") return json({ error: "dir must be ko-en or en-ko" }, 400);
+      if (dir !== "ko-en" && dir !== "en-ko" && dir !== "ko-bn") {
+        return json({ error: "dir must be ko-en, en-ko or ko-bn" }, 400);
+      }
 
       const caller = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
         global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
