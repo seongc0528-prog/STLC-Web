@@ -5,7 +5,7 @@
 // same file runs in the Edge Function (Deno) and in a local Node test.
 
 export type Role = "control" | "display" | "manuscript";
-export type Dir = "ko-en" | "en-ko" | "ko-bn"; // ko-bn: Korean sermon → Bengali (engine 0.5.2+)
+export type Dir = "ko-en" | "en-ko" | "ko-bn" | "ko-to"; // ko-bn: → Bengali (engine 0.5.2+); ko-to: → Tongan (0.5.3+)
 
 const TOKEN_TTL_S = 600;     // entry links; the engine refuses any token that lives longer than this
 
