@@ -60,6 +60,14 @@ const GAMES: Game[] = [
     tags: ['봇 대결', '블라인드', '2인 · 한 기기', '10분'],
     preview: <GomokuPreview />,
   },
+  {
+    href: '/community/fellowship/blocks',
+    title: '블록 대전',
+    titleEn: 'Block Battle',
+    description: '한 키보드로 둘이 겨루는 낙하 블록 게임. 여러 줄을 한 번에 지우면 상대 판 바닥에 줄이 올라가요.',
+    tags: ['2인 · 한 키보드', '10단계', '10분'],
+    preview: <BlocksPreview />,
+  },
 ]
 
 export default async function FellowshipPage() {
@@ -277,6 +285,48 @@ function GomokuPreview() {
         <circle key={`c${c}${r}`} cx={pos(c)} cy={pos(r)} r="4.2" fill={fill} />
       ))}
       <circle cx={pos(6)} cy={pos(2)} r="5.4" fill="none" stroke="#dc2626" strokeWidth="0.9" strokeDasharray="1.6 1.2" />
+    </svg>
+  )
+}
+
+/** 카드 위 미리보기: 나란히 놓인 두 판. 바닥에 쌓인 블록과 회색 공격 줄, 떨어지는 블록 하나씩. */
+function BlocksPreview() {
+  const color = ['', '#26a69a', '#f2b632', '#8e6cc9', '#5aae5f', '#e0605e', '#4a7fd1', '#ee8a3c', '#8a8f86']
+  // 아래에서 위로 적은 줄. 숫자는 칸 색, 0 은 빈칸
+  const boards: { rows: string[]; falling: [number, number, number][] }[] = [
+    {
+      rows: ['8888088888', '6644405577', '6122335507', '0110330000'],
+      falling: [[4, 9, 3], [3, 10, 3], [4, 10, 3], [5, 10, 3]],
+    },
+    {
+      rows: ['8888888088', '8888888088', '5524477602', '0552441600', '0000001000'],
+      falling: [[7, 8, 1], [7, 9, 1], [7, 10, 1], [7, 11, 1]],
+    },
+  ]
+  const s = 4.6
+  const cols = 10
+  const rowsN = 13
+  const w = cols * s
+  const h = rowsN * s
+  const top = (75 - h) / 2
+  return (
+    <svg viewBox="0 0 100 75" className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
+      <rect width="100" height="75" fill="#1d2a1f" />
+      {boards.map((b, k) => {
+        const x0 = k === 0 ? 50 - w - 2.5 : 52.5
+        const cell = (x: number, yFromBottom: number, c: string, key: string) => (
+          <rect key={key} x={x0 + x * s + 0.3} y={top + h - (yFromBottom + 1) * s + 0.3} width={s - 0.6} height={s - 0.6} rx="0.5" fill={c} />
+        )
+        return (
+          <g key={k}>
+            <rect x={x0} y={top} width={w} height={h} fill="#0f1711" />
+            {b.rows.flatMap((row, y) =>
+              [...row].map((ch, x) => (ch === '0' ? null : cell(x, y, color[Number(ch)], `${y}-${x}`))),
+            )}
+            {b.falling.map(([x, y, c], i) => cell(x, rowsN - 1 - y + 0, color[c], `f${i}`))}
+          </g>
+        )
+      })}
     </svg>
   )
 }
