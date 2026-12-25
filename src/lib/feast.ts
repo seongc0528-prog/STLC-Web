@@ -72,15 +72,25 @@ export const DISHES: Dish[] = NAMES.flatMap((byGives, course) =>
 
 type Tally = { regulars: number[]; courses: number[]; total: number }
 
-export const GUESTS: { name: string; icon: string; wants: string; happy: (t: Tally) => boolean }[] = [
-  { name: '어린이들', icon: '🧒', wants: '간단한 음식 5개', happy: (t) => t.courses[0] >= 5 },
-  { name: '할머니', icon: '👵', wants: '정성 요리 3개', happy: (t) => t.courses[1] >= 3 },
-  { name: '잔치 대장', icon: '🎉', wants: '잔치 요리 2개', happy: (t) => t.courses[2] >= 2 },
-  { name: '먼 길 온 손님', icon: '🧳', wants: '다섯 재료 단골 모두', happy: (t) => t.regulars.every((n) => n >= 1) },
-  { name: '빵집 주인', icon: '🧑‍🍳', wants: '한 재료 단골 4개', happy: (t) => t.regulars.some((n) => n >= 4) },
-  { name: '찬양대', icon: '🎶', wants: '두 재료 단골 3개씩', happy: (t) => t.regulars.filter((n) => n >= 3).length >= 2 },
-  { name: '이웃 가족', icon: '👨‍👩‍👧', wants: '요리 8개', happy: (t) => t.total >= 8 },
-  { name: '요리 선생님', icon: '📖', wants: '세 단계 요리 하나씩', happy: (t) => t.courses.every((n) => n >= 1) },
+const kinds = (counts: number[]) => counts.filter((n) => n > 0).length
+
+/** 손님마다 바라는 것. have 가 need 에 닿으면 찾아온다. */
+export const GUESTS: { name: string; icon: string; wants: string; need: number; have: (t: Tally) => number }[] = [
+  { name: '어린이들', icon: '🧒', wants: '간단한 음식 5개', need: 5, have: (t) => t.courses[0] },
+  { name: '할머니', icon: '👵', wants: '정성 요리 3개', need: 3, have: (t) => t.courses[1] },
+  { name: '잔치 대장', icon: '🎉', wants: '잔치 요리 2개', need: 2, have: (t) => t.courses[2] },
+  { name: '먼 길 온 손님', icon: '🧳', wants: '다섯 재료 단골 모두', need: 5, have: (t) => kinds(t.regulars) },
+  { name: '빵집 주인', icon: '🧑‍🍳', wants: '한 재료 단골 4개', need: 4, have: (t) => Math.max(...t.regulars) },
+  {
+    name: '찬양대',
+    icon: '🎶',
+    wants: '두 재료 단골 3개씩',
+    need: 6,
+    // 많은 두 가지를 3개까지만 센다
+    have: (t) => sum([...t.regulars].sort((a, b) => b - a).slice(0, 2).map((n) => Math.min(n, 3))),
+  },
+  { name: '이웃 가족', icon: '👨‍👩‍👧', wants: '요리 8개', need: 8, have: (t) => t.total },
+  { name: '요리 선생님', icon: '📖', wants: '세 단계 요리 하나씩', need: 3, have: (t) => kinds(t.courses) },
 ]
 
 export type Seat = { uid: string; name: string }
@@ -223,10 +233,12 @@ export function cook(s: FeastState, dishId: number): Match | null {
   const pay = payment(p, dish)
   if (!pay) return null
   p.hand = p.hand.map((n, i) => n - pay[i])
+  const before = tally(p)
   p.dishes.push(dishId)
   if (kept >= 0) p.kept.splice(kept, 1)
   else refill(m, dishId)
   note(m, `${m.seats[m.turn].name}: ${dish.name} 완성${dish.points ? ` (+${dish.points}점)` : ''}`)
+  noteProgress(m, before)
   return advance(m)
 }
 
@@ -281,7 +293,7 @@ function advance(m: Match): Match {
   const p = m.players[m.turn]
   if (!p.left) {
     const t = tally(p)
-    for (const g of m.guests.filter((x) => GUESTS[x].happy(t))) {
+    for (const g of m.guests.filter((x) => GUESTS[x].have(t) >= GUESTS[x].need)) {
       p.guests.push(g)
       note(m, `${GUESTS[g].icon} ${GUESTS[g].name} → ${m.seats[m.turn].name} (+${GUEST_POINTS}점)`)
     }
@@ -313,6 +325,16 @@ function finish(m: Match): Match {
   return m
 }
 
+/** 방금 만든 요리로 가까워졌지만 아직 오지 않은 손님을 적는다. */
+function noteProgress(m: Match, before: Tally) {
+  const now = tally(m.players[m.turn])
+  const closer = m.guests
+    .map((g) => GUESTS[g])
+    .filter((g) => g.have(now) > g.have(before) && g.have(now) < g.need)
+    .map((g) => `${g.icon} ${g.name} ${g.have(now)}/${g.need}`)
+  if (closer.length) note(m, `${m.seats[m.turn].name}의 손님: ${closer.join(', ')}`)
+}
+
 function note(m: Match, text: string) {
-  m.log = [...m.log, text].slice(-12)
+  m.log = [...m.log, text].slice(-18)
 }

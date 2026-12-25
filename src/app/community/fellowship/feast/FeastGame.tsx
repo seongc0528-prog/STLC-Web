@@ -332,6 +332,11 @@ function MatchView({ state, me, idle, busy, act }: ViewProps<Match>) {
                 {GUESTS[g].icon}
               </span>
               <b>{GUESTS[g].name}</b> <span className="text-ink-muted">{GUESTS[g].wants}</span>
+              {player && (
+                <b className="ml-1.5 text-brand-600">
+                  나 {GUESTS[g].have(tally(player))}/{GUESTS[g].need}
+                </b>
+              )}
             </li>
           ))}
           {state.guests.length === 0 && <li className="text-xs text-ink-muted">손님이 모두 자리에 앉았어요.</li>}
@@ -398,6 +403,7 @@ function MatchView({ state, me, idle, busy, act }: ViewProps<Match>) {
                 </button>
               ))}
             </div>
+            <MyDishes player={player} />
             {player.kept.length > 0 && (
               <div className="mt-5">
                 <Heading>찜한 요리</Heading>
@@ -444,6 +450,32 @@ function MatchView({ state, me, idle, busy, act }: ViewProps<Match>) {
 
 function Heading({ children }: { children: ReactNode }) {
   return <h3 className="mb-2 text-xs font-semibold text-brand-700">{children}</h3>
+}
+
+/** 내가 만든 요리를 단계별로 몇 개인지, 무엇인지 보여 준다. */
+function MyDishes({ player }: { player: PlayerState }) {
+  const { courses, total } = tally(player)
+  return (
+    <div className="mt-5">
+      <Heading>내가 만든 요리 {total}개</Heading>
+      <dl className="grid gap-2 sm:grid-cols-3">
+        {[2, 1, 0].map((c) => (
+          <div key={c} className="rounded-xl border border-line bg-white px-3 py-2">
+            <dt className="flex items-baseline justify-between text-sm font-semibold">
+              {COURSES[c]} <span className="text-lg text-brand-700">{courses[c]}개</span>
+            </dt>
+            <dd className="mt-1 text-xs text-ink-muted">
+              {player.dishes
+                .map((id) => DISHES[id])
+                .filter((d) => d.course === c)
+                .map((d) => `${INGREDIENTS[d.gives].icon} ${d.name}`)
+                .join(', ') || '아직 없어요'}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
 }
 
 /** 요리 카드. 비용은 원래 개수로 적고, 내 단골 덕에 덜 드는 만큼은 흐리게 보인다. */
@@ -493,7 +525,7 @@ function PlayerCard({
   current: boolean
   winner: boolean
 }) {
-  const { regulars } = tally(player)
+  const { regulars, courses } = tally(player)
   return (
     <section
       className={`min-w-0 rounded-xl border-2 bg-white p-4 portrait:p-3 ${current ? 'border-brand-500' : 'border-line'} ${
@@ -537,6 +569,13 @@ function PlayerCard({
           </tr>
         </tbody>
       </table>
+      <p className="mt-2 flex flex-wrap gap-x-2 text-xs" aria-label="만든 요리">
+        {COURSES.map((course, i) => (
+          <span key={course} className={`whitespace-nowrap ${courses[i] ? '' : 'text-ink-muted'}`}>
+            {course.split(' ')[0]} <b>{courses[i]}</b>
+          </span>
+        ))}
+      </p>
       {(player.kept.length > 0 || player.guests.length > 0) && (
         <p className="mt-2 text-xs text-ink-muted">
           {player.guests.map((g) => GUESTS[g].icon).join(' ')}
