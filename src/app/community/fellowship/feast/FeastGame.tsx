@@ -32,6 +32,7 @@ import {
   type PlayerState,
   type Seat,
 } from '@/lib/feast'
+import { Fireworks } from './Fireworks'
 
 /**
  * 방 하나(game_rooms 의 'feast' 줄)를 모두가 함께 본다.
@@ -44,6 +45,10 @@ const POLL_MS = 4000
 /** 이만큼 멈춰 있으면 차례 건너뛰기·방 비우기를 연다. 방 비우기는 DB 함수의 3분보다 조금 길게. */
 const SKIP_AFTER_MS = 90_000
 const CLEAR_AFTER_MS = 190_000
+
+/** 세로 화면에서는 이 안의 글자를 모두 한 단계쯤 키운다. */
+const PORTRAIT_TEXT =
+  'portrait:[--text-xs:0.875rem] portrait:[--text-sm:1rem] portrait:[--text-base:1.125rem] portrait:[--text-lg:1.25rem] portrait:[--text-xl:1.4rem] portrait:[--text-2xl:1.75rem]'
 
 type Room = { state: FeastState; version: number }
 type Act = (move: (s: FeastState) => FeastState | null) => void
@@ -127,7 +132,7 @@ export function FeastGame({ me }: { me: Seat }) {
 
   const { state } = room
   return (
-    <div aria-busy={busy}>
+    <div aria-busy={busy} className={PORTRAIT_TEXT}>
       <p role="status" className="mb-3 min-h-5 text-center text-sm text-red-700">
         {message}
       </p>
@@ -215,6 +220,18 @@ function MatchView({ state, me, idle, busy, act }: ViewProps<Match>) {
   const canAct = myTurn && !state.discarding && !busy
   const active = player !== null && !player.left
   const turnName = state.seats[state.turn].name
+  // 끝나는 순간을 함께 본 사람에게만. 이미 끝난 방에 들어온 사람에게는 터뜨리지 않는다
+  const [sawPlaying] = useState(playing)
+
+  /** 이만큼 받으면 버려야 하는 개수 */
+  const excess = (gain: number) => (player ? Math.max(0, handSize(player) + gain - HAND_LIMIT) : 0)
+  const confirmExcess = (gain: number) => {
+    const over = excess(gain)
+    return (
+      over === 0 ||
+      window.confirm(`재료가 ${HAND_LIMIT + over}개가 되어 ${HAND_LIMIT}개를 넘어요. ${over}개를 버려야 하는데 가져올까요?`)
+    )
+  }
 
   const card = (id: number, kept = false) => (
     <DishCard key={id} id={id} player={player}>
@@ -231,7 +248,9 @@ function MatchView({ state, me, idle, busy, act }: ViewProps<Match>) {
             <button
               className={quiet}
               disabled={!canAct || player.kept.length >= KEEP_LIMIT}
-              onClick={() => act((s) => keep(s, id))}
+              onClick={() => {
+                if (confirmExcess(1)) act((s) => keep(s, id))
+              }}
             >
               찜
             </button>
@@ -242,10 +261,27 @@ function MatchView({ state, me, idle, busy, act }: ViewProps<Match>) {
   )
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+    <div className="grid gap-8 portrait:gap-5 landscape:lg:grid-cols-[minmax(0,1fr)_19rem] landscape:lg:items-start">
+      {!playing && sawPlaying && <Fireworks />}
+      {playing && (
+        <div
+          key={state.turn}
+          aria-hidden
+          className="pointer-events-none fixed inset-0 z-50 flex animate-turn-flash items-center justify-center p-6 motion-reduce:hidden"
+        >
+          <span
+            className={`rounded-2xl px-8 py-5 text-center text-3xl font-bold shadow-[var(--shadow-brand)] ${
+              myTurn ? 'bg-brand-600 text-white' : 'bg-white text-brand-700'
+            }`}
+          >
+            {myTurn ? '내 차례예요!' : `${turnName} 님 차례`}
+          </span>
+        </div>
+      )}
       <div className="min-w-0">
         <div
-          className={`mb-6 rounded-xl px-5 py-3 text-center text-sm font-medium ${
+          key={`${state.phase}-${state.turn}`}
+          className={`mb-6 animate-turn-pulse rounded-xl px-5 py-3 text-center text-sm font-medium motion-reduce:animate-none ${
             myTurn ? 'bg-brand-600 text-white' : 'bg-brand-100 text-brand-700'
           }`}
         >
@@ -258,6 +294,27 @@ function MatchView({ state, me, idle, busy, act }: ViewProps<Match>) {
               : `${turnName} 님의 차례예요.${active ? '' : ' (구경 중)'}`}
           {playing && state.lastRound && ' · 마지막 바퀴'}
         </div>
+
+        {playing && active && !myTurn && idle > SKIP_AFTER_MS && (
+          <button
+            className={`${quiet} mb-4 w-full`}
+            disabled={busy}
+            onClick={() => act(skip)}
+          >
+            {turnName} 님 차례 건너뛰기
+          </button>
+        )}
+        {playing && idle > CLEAR_AFTER_MS && (
+          <button
+            className={`${quiet} mb-4 w-full`}
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm('진행 중이던 게임을 지우고 방을 비울까요?')) act(() => EMPTY_ROOM)
+            }}
+          >
+            멈춘 게임 지우고 방 비우기
+          </button>
+        )}
 
         {!playing && (
           <div className="mb-6 text-center">
@@ -282,17 +339,25 @@ function MatchView({ state, me, idle, busy, act }: ViewProps<Match>) {
 
         <Heading>바구니</Heading>
         <div className="mb-7 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {state.baskets.map((b, i) => (
+          {state.baskets.map((b, i) => {
+            const over = canAct ? excess(b.length) : 0
+            return (
             <button
               key={i}
               disabled={!canAct}
-              onClick={() => act((s) => takeBasket(s, i))}
-              aria-label={`바구니: ${b.map((g) => INGREDIENTS[g].name).join(', ')}`}
+              onClick={() => {
+                if (confirmExcess(b.length)) act((s) => takeBasket(s, i))
+              }}
+              aria-label={`바구니: ${b.map((g) => INGREDIENTS[g].name).join(', ')}${over ? `. 가져오면 ${over}개를 버려야 해요` : ''}`}
               className="rounded-xl border border-[#c9a566] bg-[#f7ead0] py-3 text-2xl transition enabled:hover:-translate-y-0.5 enabled:hover:border-brand-500 disabled:cursor-default disabled:opacity-70"
             >
               {b.map((g) => INGREDIENTS[g].icon).join(' ')}
+              {over > 0 && (
+                <span className="mt-1 block text-xs font-semibold text-red-700">⚠ {over}개 버려야 해요</span>
+              )}
             </button>
-          ))}
+            )
+          })}
         </div>
 
         {[2, 1, 0].map((course) => (
@@ -327,7 +392,7 @@ function MatchView({ state, me, idle, busy, act }: ViewProps<Match>) {
                 >
                   <span className="mr-1 text-xl">{g.icon}</span>
                   {player.hand[i]}
-                  <span className="block text-[11px] font-normal text-ink-muted">
+                  <span className="block text-xs font-normal text-ink-muted">
                     {i < 5 ? `단골 ${tally(player).regulars[i]}` : '아무 재료'}
                   </span>
                 </button>
@@ -341,9 +406,20 @@ function MatchView({ state, me, idle, busy, act }: ViewProps<Match>) {
             )}
           </section>
         )}
+        {playing && active && (
+          <button
+            className={`${quiet} mt-4 w-full`}
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm('게임에서 나갈까요? 이번 판에는 다시 들어올 수 없어요.')) act((s) => leave(s, me.uid))
+            }}
+          >
+            게임에서 나가기
+          </button>
+        )}
       </div>
 
-      <aside className="grid gap-3">
+      <aside className="grid gap-3 portrait:order-first portrait:grid-cols-2">
         {state.seats.map((s, i) => (
           <PlayerCard
             key={s.uid}
@@ -353,45 +429,14 @@ function MatchView({ state, me, idle, busy, act }: ViewProps<Match>) {
             winner={state.winners.includes(i)}
           />
         ))}
-        <div className="rounded-xl border border-line bg-white p-4">
+        <div className="rounded-xl border border-line bg-white p-4 portrait:col-span-2 portrait:p-3">
           <Heading>지난 일</Heading>
-          <ol className="grid gap-1 text-xs text-ink-soft">
+          <ol className="grid gap-1 text-xs text-ink-soft portrait:max-h-28 portrait:overflow-y-auto">
             {state.log
               .map((line, i) => <li key={i}>{line}</li>)
               .reverse()}
           </ol>
         </div>
-        {playing && active && !myTurn && idle > SKIP_AFTER_MS && (
-          <button
-            className={quiet}
-            disabled={busy}
-            onClick={() => act(skip)}
-          >
-            {turnName} 님 차례 건너뛰기
-          </button>
-        )}
-        {playing && active && (
-          <button
-            className={quiet}
-            disabled={busy}
-            onClick={() => {
-              if (window.confirm('게임에서 나갈까요? 이번 판에는 다시 들어올 수 없어요.')) act((s) => leave(s, me.uid))
-            }}
-          >
-            게임에서 나가기
-          </button>
-        )}
-        {playing && idle > CLEAR_AFTER_MS && (
-          <button
-            className={quiet}
-            disabled={busy}
-            onClick={() => {
-              if (window.confirm('진행 중이던 게임을 지우고 방을 비울까요?')) act(() => EMPTY_ROOM)
-            }}
-          >
-            멈춘 게임 지우고 방 비우기
-          </button>
-        )}
       </aside>
     </div>
   )
@@ -451,7 +496,7 @@ function PlayerCard({
   const { regulars } = tally(player)
   return (
     <section
-      className={`rounded-xl border-2 bg-white p-4 ${current ? 'border-brand-500' : 'border-line'} ${
+      className={`min-w-0 rounded-xl border-2 bg-white p-4 portrait:p-3 ${current ? 'border-brand-500' : 'border-line'} ${
         player.left ? 'opacity-50' : ''
       }`}
     >
@@ -468,7 +513,7 @@ function PlayerCard({
           <tr>
             <th className="sr-only">종류</th>
             {INGREDIENTS.map((g) => (
-              <th key={g.name} className="font-normal" aria-label={g.name}>
+              <th key={g.name} className="text-[12px] font-normal" aria-label={g.name}>
                 {g.icon}
               </th>
             ))}
@@ -476,13 +521,13 @@ function PlayerCard({
         </thead>
         <tbody>
           <tr>
-            <th className="text-left font-normal text-ink-muted">재료</th>
+            <th className="text-left font-normal whitespace-nowrap text-ink-muted">재료</th>
             {player.hand.map((n, i) => (
               <td key={i}>{n}</td>
             ))}
           </tr>
           <tr>
-            <th className="text-left font-normal text-ink-muted">단골</th>
+            <th className="text-left font-normal whitespace-nowrap text-ink-muted">단골</th>
             {regulars.map((n, i) => (
               <td key={i} className={n ? 'font-bold' : 'text-ink-muted'}>
                 {n}

@@ -44,6 +44,8 @@
   --radius-card: 1rem;
 
   --animate-rise: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-turn-pulse: turn-pulse 0.5s ease-in-out 3;
+  --animate-turn-flash: turn-flash 1.6s ease-out both;
 }
 
 @keyframes rise {
@@ -54,6 +56,34 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* 잔칫상: 차례가 바뀔 때 안내 띠가 커졌다 작아지고, 화면 가운데 이름이 잠깐 뜬다 */
+@keyframes turn-pulse {
+  50% {
+    transform: scale(1.05);
+    filter: brightness(1.25);
+  }
+}
+
+@keyframes turn-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  35%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
   }
 }
 
