@@ -68,6 +68,14 @@ const GAMES: Game[] = [
     tags: ['2인 · 한 키보드', '10단계', '10분'],
     preview: <BlocksPreview />,
   },
+  {
+    href: '/community/fellowship/feast',
+    title: '잔칫상',
+    titleEn: 'Feast Table',
+    description: '재료를 모아 요리를 차리고 손님을 맞는 보드게임. 각자 자기 컴퓨터나 휴대폰으로 같은 방에 들어와 함께 해요.',
+    tags: ['2~4인 · 온라인', '30분'],
+    preview: <FeastPreview />,
+  },
 ]
 
 export default async function FellowshipPage() {
@@ -327,6 +335,37 @@ function BlocksPreview() {
           </g>
         )
       })}
+    </svg>
+  )
+}
+
+/** 카드 위 미리보기: 식탁 위에 놓인 요리 카드 세 장과 재료들. */
+function FeastPreview() {
+  const cards = [
+    { x: 14, color: '#b7791f', tint: '#fdf3d7', icon: '🌾', points: 1 },
+    { x: 39, color: '#7e4aa8', tint: '#f3eafa', icon: '🍇', points: 3 },
+    { x: 64, color: '#2b6cb0', tint: '#e4effa', icon: '🐟', points: 5 },
+  ]
+  return (
+    <svg viewBox="0 0 100 75" className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
+      <rect width="100" height="75" fill="#f3f8f3" />
+      <rect x="6" y="9" width="88" height="57" rx="6" fill="#e2c084" />
+      {cards.map((c) => (
+        <g key={c.x}>
+          <rect x={c.x} y="15" width="22" height="30" rx="2.5" fill={c.tint} stroke={c.color} strokeWidth="0.8" />
+          <text x={c.x + 3} y="22.5" fontSize="6" fontWeight="700" fill={c.color}>
+            {c.points}
+          </text>
+          <text x={c.x + 11} y="37" fontSize="11" textAnchor="middle">
+            {c.icon}
+          </text>
+        </g>
+      ))}
+      {['🌾', '🍇', '🫒', '🐟', '🍯', '🧂'].map((icon, i) => (
+        <text key={icon} x={20 + i * 12} y="59" fontSize="7.5" textAnchor="middle">
+          {icon}
+        </text>
+      ))}
     </svg>
   )
 }
