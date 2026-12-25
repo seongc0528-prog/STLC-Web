@@ -76,6 +76,14 @@ const GAMES: Game[] = [
     tags: ['2~4인 · 온라인', '30분'],
     preview: <FeastPreview />,
   },
+  {
+    href: '/community/fellowship/catacomb',
+    title: '카타콤',
+    titleEn: 'Catacomb',
+    description: '몰래 직업을 고르고 성경 속 건물을 짓는 추리 보드게임. 누가 암살자이고 누가 왕인지 짐작해 보세요.',
+    tags: ['2~8인 · 온라인', '직업 추리', '30~60분'],
+    preview: <CatacombPreview />,
+  },
 ]
 
 export default async function FellowshipPage() {
@@ -365,6 +373,24 @@ function FeastPreview() {
         <text key={icon} x={20 + i * 12} y="59" fontSize="7.5" textAnchor="middle">
           {icon}
         </text>
+      ))}
+    </svg>
+  )
+}
+
+function CatacombPreview() {
+  return (
+    <svg viewBox="0 0 100 75" className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
+      <rect width="100" height="75" fill="#f3f8f3" />
+      <rect x="6" y="9" width="88" height="57" rx="6" fill="#8d7f6a" />
+      {[12, 39, 66].map((x, i) => (
+        <g key={x}>
+          <path d={`M${x} 60V30a11 11 0 0 1 22 0V60Z`} fill="#3d352b" />
+          <rect x={x + 4} y="31" width="14" height="21" rx="2" fill={i === 1 ? '#fdf6dc' : '#7440a0'} stroke="#f3ebfa" strokeWidth="0.7" />
+          <text x={x + 11} y="45.5" fontSize="9" textAnchor="middle" fontWeight="700" fill="#f3ebfa">
+            {i === 1 ? '👑' : '?'}
+          </text>
+        </g>
       ))}
     </svg>
   )

@@ -32,7 +32,7 @@ import {
   type PlayerState,
   type Seat,
 } from '@/lib/feast'
-import { Fireworks } from './Fireworks'
+import { Fireworks } from '@/components/Fireworks'
 
 /**
  * 방 하나(game_rooms 의 'feast' 줄)를 모두가 함께 본다.
